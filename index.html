@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I have a secret...</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center;     
+            background-color: #111; 
+            font-family: 'Courier New', Courier, monospace;
+            overflow-x: hidden;
+            overflow-y: auto;
+            text-align: center;
+            color: white;
+            box-sizing: border-box;
+        }
+
+        #main-ui {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            width: 100%;
+            z-index: 10;
+        }
+
+        #instruccion {
+            margin: 0;
+            padding: 0 20px;
+            font-size: 24px;
+            transition: opacity 0.5s;
+        }
+
+        .game-wrapper {
+            position: relative;
+            width: 320px;
+            height: 320px;
+        }
+
+        canvas#scratchPad {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 5;
+            cursor: url('moneda.png') 16 16, crosshair;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1);
+            transition: opacity 0.5s;
+        }
+
+        #trivia-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background-color: #222; 
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+            padding: 25px 15px;
+        }
+
+        #trivia-container h2 {
+            font-size: 1.1rem;
+            margin: 0 0 20px 0;
+            line-height: 1.4;
+        }
+
+        .botones-container {
+            position: relative;
+            width: 100%;
+            flex-grow: 1; 
+        }
+
+        button {
+            padding: 10px 18px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            border-radius: 25px;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            white-space: nowrap;
+        }
+
+        .btn-broma {
+            background-color: #ff4d4d;
+            position: absolute;
+            transition: left 0.3s ease, top 0.3s ease, transform 0.2s;
+        }
+
+        .btn-broma:active {
+            transform: scale(0.95);
+        }
+
+        #broma1 { left: 0px; top: 10px; font-size: 14px; }
+        #broma2 { right: 0px; top: 10px; font-size: 14px; }
+
+        #btn-correcto { 
+            position: absolute; 
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #4CAF50; 
+            transition: transform 0.2s;
+        }
+
+        #btn-correcto:active {
+            transform: translateX(-50%) scale(0.95);
+        }
+
+        .oculto {
+            display: none !important;
+        }
+
+        #final-container {
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 40px;
+        }
+
+        #flowerCanvas {
+            margin-bottom: 10px;
+        }
+
+        #final-container h2 {
+            margin-top: 0;
+            font-size: 20px;
+            color: #FFD700;
+        }
+
+        /* --- NUEVOS ESTILOS DEL LIBRO / TARJETA --- */
+        #book-container {
+            margin-top: 20px;
+            transition: opacity 1s ease;
+            perspective: 1200px;
+        }
+
+        #book-container p.instruccion-libro {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #aaa;
+            font-style: italic;
+            transition: opacity 0.3s ease;
+        }
+
+        #book-container:has(.book.open) p.instruccion-libro {
+            opacity: 0;
+        }
+
+        .book {
+            position: relative;
+            width: 280px;
+            height: 360px;
+            margin: 0 auto;
+            cursor: pointer;
+            transform-style: preserve-3d;
+        }
+
+        .page {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border-radius: 3px 12px 12px 3px;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.4);
+        }
+
+        .right-page {
+            background: #fdfaf6; 
+            color: #333;
+            z-index: 1;
+            border-left: 2px solid #ccc; 
+        }
+
+        .letter-content {
+            padding: 20px 15px; /* Ajusté un poco el padding para que el texto encaje mejor */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: left;
+            font-size: 13px; /* Tamaño de letra ligeramente ajustado para este texto largo */
+            line-height: 1.5;
+            height: 100%;
+            box-sizing: border-box;
+            overflow-y: auto; 
+        }
+
+        .letter-content strong {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #d81b60;
+        }
+
+        .letter-content p {
+            margin: 0 0 10px 0;
+            text-indent: 10px; /* Un pequeño margen al inicio de cada párrafo para verse más como carta */
+        }
+
+        /* Ocultar barra de scroll en navegadores WebKit para que se vea más limpio, pero aún se pueda hacer scroll */
+        .letter-content::-webkit-scrollbar {
+            width: 5px;
+        }
+        .letter-content::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+
+        .cover-assembly {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            transform-origin: left center; 
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+            z-index: 2;
+        }
+
+        .cover-front, .cover-back {
+            backface-visibility: hidden; 
+            border-radius: 3px 12px 12px 3px;
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+
+        .cover-front {
+            background: linear-gradient(135deg, #e68484, #c96b6b);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-left: 8px solid #a65353; 
+            box-shadow: inset 4px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .cover-front h3 {
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 24px;
+            margin: 0 0 10px 0;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+        }
+
+        .cover-front .open-hint {
+            color: rgba(255,255,255,0.8);
+            font-size: 13px;
+            font-family: sans-serif;
+        }
+
+        .cover-back {
+            background: #e8d0d0; 
+            transform: rotateY(180deg); 
+            border-right: 8px solid #a65353;
+        }
+
+        .book.open .cover-assembly {
+            transform: rotateY(-160deg); 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Interfaz inicial -->
+    <div id="main-ui">
+        <h1 id="instruccion">I have a confession... ;) </h1>
+
+        <!-- Contenedor exacto para esconder la trivia -->
+        <div class="game-wrapper">
+            <div id="trivia-container">
+                <h2>Guess who I like?</h2>
+                <div class="botones-container">
+                    <button class="btn-broma" id="broma1">Kyr4</button>
+                    <button class="btn-broma" id="broma2">Irene Adler</button>
+                    <button id="btn-correcto">You</button>
+                </div>
+            </div>
+            <!-- La tarjeta virtual para raspar -->
+            <canvas id="scratchPad"></canvas>
+        </div>
+    </div>
+
+    <!-- El Final (Oculto hasta que presione su nombre) -->
+    <div id="final-container" class="oculto">
+        <canvas id="flowerCanvas" width="300" height="300"></canvas>
+        <h2>Spot on! 🌻</h2>
+
+        <!-- EL LIBRO / TARJETA QUE SE ABRE -->
+        <div id="book-container" class="oculto">
+            <p class="instruccion-libro">Click to open...</p>
+            <div class="book" onclick="this.classList.toggle('open')">
+                
+                <!-- La página interior (La Carta) -->
+                <div class="page right-page">
+                    <div class="letter-content" onclick="event.stopPropagation()">
+                        <strong>Dear Sarah,</strong>
+                        <p>It's weird, I guess I was just too lucky to meet you. I hadn't played Arena Breakout in ages, I hadn't planned on playing that day, and we ended up playing with Ratatouille.</p>
+                        <p>It took a while because she was doing the tutorial, and when we finally decided to play, I made a brilliant decision: I sent a world invite, and bam, there you were!</p>
+                        <p>The weird thing is, I'd been single for two years, laughing at all my friends who fell in love, haha. I even thought I'd become immune, haha, but here I am telling you I like you, haha.</p>
+                        <p>I'm so sorry, this might be really awkward and unfair for you, and possibly very selfish of me because doing this could ruin everything, so again, I'm really sorry.</p>
+                        <p>I hope nothing changes for the worse, and that everything stays good between us. I know it might also be a little selfish of me to ask that after what I just told you.</p>
+                        <p>I had to say it and get that off my chest. You have the right to call me an idiot, I am, hahaha. Again, I'm very sorry and thank you so much for reading ;).</p>
+                    </div>
+                </div>
+
+                <!-- La tapa protectora que gira -->
+                <div class="cover-assembly">
+                    <div class="page cover-front">
+                        <h3>For Sarah 🌻</h3>
+                        <span class="open-hint">(Open me)</span>
+                    </div>
+                    <div class="page cover-back"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('scratchPad');
+        const ctx = canvas.getContext('2d');
+        const instruccion = document.getElementById('instruccion');
+        const btnBroma1 = document.getElementById('broma1');
+        const btnBroma2 = document.getElementById('broma2');
+        const btnCorrecto = document.getElementById('btn-correcto');
+        const mainUi = document.getElementById('main-ui');
+        const finalContainer = document.getElementById('final-container');
+        const bookContainer = document.getElementById('book-container');
+
+        const flowerCanvas = document.getElementById('flowerCanvas');
+        const fctx = flowerCanvas.getContext('2d');
+
+        // 1. CONFIGURACIÓN DEL RASPA Y GANA
+        canvas.width = 320;
+        canvas.height = 320;
+
+        ctx.fillStyle = '#ffb3b3'; 
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillStyle = '#333';
+        ctx.textAlign = 'center';
+        ctx.fillText('Scratch here!', canvas.width / 2, canvas.height / 2);
+
+        let isDrawing = false;
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function scratch(e) {
+            if (!isDrawing) return;
+            e.preventDefault(); 
+            const pos = getMousePos(e);
+            
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 25, 0, Math.PI * 2); 
+            ctx.fill();
+        }
+
+        canvas.addEventListener('mousedown', () => isDrawing = true);
+        canvas.addEventListener('mousemove', scratch);
+        canvas.addEventListener('mouseup', () => { isDrawing = false; checkErase(); });
+        canvas.addEventListener('mouseleave', () => { isDrawing = false; checkErase(); });
+
+        canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); }, {passive: false});
+        canvas.addEventListener('touchmove', scratch, {passive: false});
+        canvas.addEventListener('touchend', () => { isDrawing = false; checkErase(); });
+
+        function checkErase() {
+            if (canvas.style.display === 'none') return;
+
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let transparentPixels = 0;
+            const totalPixels = imageData.data.length / 4;
+
+            for (let i = 3; i < imageData.data.length; i += 4) {
+                if (imageData.data[i] === 0) transparentPixels++;
+            }
+
+            const clearPercentage = (transparentPixels / totalPixels) * 100;
+            
+            if (clearPercentage > 40) {
+                canvas.style.opacity = "0";
+                instruccion.style.opacity = "0";
+                
+                setTimeout(() => {
+                    canvas.style.display = 'none';
+                    instruccion.style.visibility = 'hidden'; 
+                }, 500);
+            }
+        }
+
+        // 2. MAGIA DE LOS BOTONES QUE ESCAPAN
+        function moverBoton(btn) {
+            const maxWidth = window.innerWidth - btn.clientWidth - 20;
+            const maxHeight = window.innerHeight - btn.clientHeight - 20;
+            
+            const randomX = Math.floor(Math.random() * maxWidth);
+            const randomY = Math.floor(Math.random() * maxHeight);
+            
+            btn.style.position = 'fixed';
+            btn.style.right = 'auto'; 
+            btn.style.bottom = 'auto'; 
+            btn.style.left = randomX + 'px';
+            btn.style.top = randomY + 'px';
+        }
+
+        btnBroma1.addEventListener('mouseover', () => moverBoton(btnBroma1));
+        btnBroma2.addEventListener('mouseover', () => moverBoton(btnBroma2));
+
+        btnBroma1.addEventListener('touchstart', (e) => { e.preventDefault(); moverBoton(btnBroma1); });
+        btnBroma2.addEventListener('touchstart', (e) => { e.preventDefault(); moverBoton(btnBroma2); });
+
+        // --- AUDIO ---
+        const musicaRomantica = new Audio('cancion.mp3');
+        musicaRomantica.loop = true; 
+        musicaRomantica.volume = 0.6; 
+
+        // 3. FINAL ROMÁNTICO - ANIMACIÓN DEL GIRASOL 
+        function dibujarGirasolAnimado() {
+            const cx = 150;
+            const cy = 120; 
+            
+            let alturaTallo = cy + 150; 
+            function animarTallo() {
+                if (alturaTallo > cy) {
+                    fctx.beginPath();
+                    fctx.moveTo(cx, cy + 150);
+                    fctx.quadraticCurveTo(cx - 10, cy + 75, cx, alturaTallo);
+                    fctx.lineWidth = 6;
+                    fctx.strokeStyle = "#4CAF50";
+                    fctx.stroke();
+                    alturaTallo -= 5;
+                    requestAnimationFrame(animarTallo);
+                } else {
+                    animarFlor(); 
+                }
+            }
+
+            let petalo = 0;
+            let semilla = 0;
+
+            function dibujarPetalo(angulo, largo, ancho, color) {
+                fctx.save();
+                fctx.translate(cx, cy);
+                fctx.rotate(angulo);
+                fctx.beginPath();
+                fctx.moveTo(0, 0);
+                fctx.quadraticCurveTo(ancho, -largo/4, largo, 0);
+                fctx.quadraticCurveTo(ancho, largo/4, 0, 0);
+                fctx.fillStyle = color;
+                fctx.fill();
+                fctx.strokeStyle = "#B8860B"; 
+                fctx.lineWidth = 0.5;
+                fctx.stroke();
+                fctx.restore();
+            }
+
+            function animarFlor() {
+                if (petalo < 36) { 
+                    dibujarPetalo(petalo * 10 * (Math.PI/180), 80, 20, "#FFC107");
+                    petalo++;
+                    setTimeout(() => requestAnimationFrame(animarFlor), 20); 
+                } else if (petalo < 72) { 
+                    dibujarPetalo((petalo * 10 + 5) * (Math.PI/180), 70, 15, "#FFD700");
+                    petalo++;
+                    setTimeout(() => requestAnimationFrame(animarFlor), 20);
+                } else if (semilla < 250) { 
+                    for(let i = 0; i < 5; i++) { 
+                        if (semilla >= 250) break; 
+                        let a = semilla * 137.5 * (Math.PI/180);
+                        let r = 2.5 * Math.sqrt(semilla);
+                        let x = cx + r * Math.cos(a);
+                        let y = cy + r * Math.sin(a);
+                        
+                        fctx.beginPath();
+                        fctx.arc(x, y, 2.5, 0, Math.PI*2);
+                        fctx.fillStyle = (semilla % 3 === 0) ? "#3E2723" : "#5C4033"; 
+                        fctx.fill();
+                        semilla++;
+                    }
+                    
+                    if (semilla < 250) {
+                        requestAnimationFrame(animarFlor);
+                    } else {
+                        setTimeout(() => {
+                            bookContainer.classList.remove('oculto');
+                            bookContainer.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                        }, 1000); 
+                    }
+                }
+            }
+            
+            animarTallo();
+        }
+
+        // Evento al hacer click en el nombre
+        btnCorrecto.addEventListener('click', () => {
+            musicaRomantica.play().catch(e => console.log("Audio omitido", e));
+            mainUi.classList.add('oculto');
+            finalContainer.classList.remove('oculto');
+            dibujarGirasolAnimado();
+        });
+    </script>
+</body>
+</html>
